@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application de bureau Windows (WinForms) : toutes les fenêtres. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+
+    <!-- Nom du programme produit : SAV.exe -->
+    <AssemblyName>SAV</AssemblyName>
+    <RootNamespace>SAV.WinForms</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Application SAV</Product>
+    <Description>Gestion du Service Après-Vente</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SAV.Metier\SAV.Metier.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Bibliothèque "métier" : modèles, accès à la base SQLite et règles de gestion.
+       Elle ne contient aucune fenêtre : elle peut donc être testée automatiquement. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Le script SQL est intégré dans la DLL : l'application le retrouve toujours,
+         même une fois installée sur un autre ordinateur. -->
+    <EmbeddedResource Include="Donnees\schema.sql" LogicalName="schema.sql" />
+  </ItemGroup>
+
+</Project>
