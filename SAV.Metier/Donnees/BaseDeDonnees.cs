@@ -13,6 +13,13 @@ namespace SAV.Metier.Donnees
         /// <summary>Format utilisé pour enregistrer les dates en texte dans SQLite.</summary>
         public const string FormatDate = "yyyy-MM-dd HH:mm:ss";
 
+        /// <summary>
+        /// Version de la structure de la base. À augmenter à chaque fois que schema.sql change.
+        ///   1 = V1   (client / employé SAV)
+        ///   2 = V1.1 (client / administrateur / agent SAV + assignation des tickets)
+        /// </summary>
+        public const int VersionSchema = 2;
+
         private readonly string chaineConnexion;
 
         /// <summary>Chemin complet du fichier .db sur le disque.</summary>
@@ -61,16 +68,52 @@ namespace SAV.Metier.Donnees
 
             using SqliteConnection connexion = OuvrirConnexion();
 
-            using (SqliteCommand commande = connexion.CreateCommand())
+            // Base créée par une ancienne version de l'application : sa structure n'est
+            // plus la bonne. Comme elle ne contient que des données de démonstration,
+            // on la vide entièrement pour la recréer.
+            if (LireVersion(connexion) != VersionSchema)
             {
-                commande.CommandText = LireScriptSql();
-                commande.ExecuteNonQuery();
+                SupprimerTables(connexion);
             }
+
+            Executer(connexion, LireScriptSql());
+            Executer(connexion, "PRAGMA user_version = " + VersionSchema);
 
             if (EstVide(connexion))
             {
                 DonneesDemo.Inserer(connexion);
             }
+        }
+
+        /// <summary>
+        /// Lit le numéro de version enregistré dans le fichier SQLite
+        /// ("user_version" : un nombre que SQLite garde pour nous, 0 au départ).
+        /// </summary>
+        private static int LireVersion(SqliteConnection connexion)
+        {
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.CommandText = "PRAGMA user_version";
+            return Convert.ToInt32(commande.ExecuteScalar());
+        }
+
+        /// <summary>Supprime toutes les tables (les tables "enfants" d'abord, à cause des clés étrangères).</summary>
+        private static void SupprimerTables(SqliteConnection connexion)
+        {
+            Executer(connexion,
+                "DROP TABLE IF EXISTS piece_jointe; " +
+                "DROP TABLE IF EXISTS message; " +
+                "DROP TABLE IF EXISTS ticket_sav; " +
+                "DROP TABLE IF EXISTS ligne_commande; " +
+                "DROP TABLE IF EXISTS commande; " +
+                "DROP TABLE IF EXISTS produit; " +
+                "DROP TABLE IF EXISTS utilisateur;");
+        }
+
+        private static void Executer(SqliteConnection connexion, string sql)
+        {
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.CommandText = sql;
+            commande.ExecuteNonQuery();
         }
 
         private static bool EstVide(SqliteConnection connexion)
@@ -88,6 +131,14 @@ namespace SAV.Metier.Donnees
             using Stream flux = assembly.GetManifestResourceStream("schema.sql");
             using StreamReader lecteur = new StreamReader(flux);
             return lecteur.ReadToEnd();
+        }
+
+        /// <summary>
+        /// Pour un paramètre SQL qui peut être vide : C# utilise "null", la base attend "DBNull.Value".
+        /// </summary>
+        public static object ValeurOuNull(object valeur)
+        {
+            return valeur ?? DBNull.Value;
         }
 
         // ---- Conversion des dates (SQLite n'a pas de vrai type "date") ----

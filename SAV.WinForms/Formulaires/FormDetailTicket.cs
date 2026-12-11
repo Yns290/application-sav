@@ -5,15 +5,18 @@ using SAV.WinForms.Outils;
 namespace SAV.WinForms.Formulaires
 {
     /// <summary>
-    /// Détail d'un ticket, commun aux deux rôles :
-    ///  - client : consultation seule (F06) ;
-    ///  - employé SAV : consultation (F10) + accepter / refuser (F12) + faire évoluer le statut (F13).
+    /// Détail d'un ticket, commun aux trois rôles. La zone du bas change selon le rôle :
+    ///  - client         : consultation seule (F06), il voit quel agent s'occupe de son ticket ;
+    ///  - administrateur : zone "Affectation" pour assigner / réassigner le ticket à un agent (RG13, RG14) ;
+    ///  - agent assigné  : zone "Traitement SAV" pour accepter / refuser (F12) et faire évoluer le statut (F13).
     /// Suit le diagramme de séquence "Modifier le statut d'un ticket SAV".
     /// </summary>
     public partial class FormDetailTicket : Form
     {
         private readonly int idTicket;
         private SAVTicket ticket;
+        private bool estAdministrateur;
+        private bool estAgent;
 
         public FormDetailTicket(int idTicket)
         {
@@ -23,15 +26,29 @@ namespace SAV.WinForms.Formulaires
 
         private void FormDetailTicket_Load(object sender, EventArgs e)
         {
-            bool estEmploye = Session.UtilisateurConnecte.Role == Role.EmployeSav;
+            estAdministrateur = Session.UtilisateurConnecte.Role == Role.Administrateur;
+            estAgent = Session.UtilisateurConnecte.Role == Role.AgentSav;
 
-            // Le client ne voit pas la zone "Traitement SAV" : on la cache et on remonte le bouton Fermer.
-            if (!estEmploye)
+            // On n'affiche que la zone d'action du rôle connecté, placée sous la description,
+            // puis on remonte le bouton Fermer et on ajuste la hauteur de la fenêtre.
+            int emplacementZone = grpTraitement.Top;
+            grpAffectation.Visible = estAdministrateur;
+            grpTraitement.Visible = estAgent;
+
+            if (estAdministrateur)
             {
-                grpTraitement.Visible = false;
-                btnFermer.Top = grpTraitement.Top;
-                ClientSize = new Size(ClientSize.Width, btnFermer.Bottom + 15);
+                grpAffectation.Top = emplacementZone;
+                btnFermer.Top = grpAffectation.Bottom + 13;
             }
+            else if (estAgent)
+            {
+                btnFermer.Top = grpTraitement.Bottom + 13;
+            }
+            else
+            {
+                btnFermer.Top = emplacementZone;   // client : aucune zone d'action
+            }
+            ClientSize = new Size(ClientSize.Width, btnFermer.Bottom + 15);
 
             AfficherTicket();
         }
@@ -39,6 +56,7 @@ namespace SAV.WinForms.Formulaires
         /// <summary>(Re)lit le ticket en base et met à jour l'affichage.</summary>
         private void AfficherTicket()
         {
+            // Le service vérifie que l'utilisateur a le droit de voir ce ticket.
             ticket = AppServices.Tickets.ConsulterTicket(Session.UtilisateurConnecte, idTicket);
 
             Text = "Application SAV - Ticket n°" + ticket.Id;
@@ -57,11 +75,89 @@ namespace SAV.WinForms.Formulaires
             lblDateModification.Text = Affichage.DateHeure(ticket.DateModification);
             txtDescription.Text = ticket.Description;
 
-            if (grpTraitement.Visible)
+            if (ticket.EstAssigne)
+            {
+                lblAgent.Text = ticket.NomAgent;
+                lblAgent.ForeColor = SystemColors.ControlText;
+            }
+            else
+            {
+                lblAgent.Text = "Pas encore assigné";
+                lblAgent.ForeColor = Color.Firebrick;
+            }
+
+            if (estAdministrateur)
+            {
+                PreparerAffectation();
+            }
+            if (estAgent)
             {
                 PreparerTraitement();
             }
         }
+
+        // =====================================================================
+        //  Zone "Affectation" (administrateur)
+        // =====================================================================
+
+        /// <summary>Remplit la liste des agents, avec leur spécialité pour aider à choisir.</summary>
+        private void PreparerAffectation()
+        {
+            cboAgent.Items.Clear();
+            List<User> agents = AppServices.Tickets.ListerAgents(Session.UtilisateurConnecte);
+            foreach (User agent in agents)
+            {
+                cboAgent.Items.Add(new Choix<int>(agent.Id, agent.NomComplet + "  –  " + agent.Specialite));
+
+                // On présélectionne l'agent actuel du ticket (s'il y en a un).
+                if (agent.Id == ticket.IdAgent)
+                {
+                    cboAgent.SelectedIndex = cboAgent.Items.Count - 1;
+                }
+            }
+
+            bool estFerme = ticket.Statut == StatutTicket.Ferme;
+            cboAgent.Enabled = !estFerme;
+            btnAssigner.Enabled = !estFerme;
+            btnAssigner.Text = ticket.EstAssigne ? "Réassigner" : "Assigner";
+
+            if (estFerme)
+            {
+                lblAffectationAide.Text = "Ce ticket est fermé : il ne peut plus être réassigné.";
+            }
+            else if (ticket.EstAssigne)
+            {
+                lblAffectationAide.Text = "Ticket assigné à " + ticket.NomAgent + ". Vous pouvez le confier à un autre agent.";
+            }
+            else
+            {
+                lblAffectationAide.Text = "Choisissez l'agent dont la spécialité correspond au problème.";
+            }
+        }
+
+        private void btnAssigner_Click(object sender, EventArgs e)
+        {
+            if (cboAgent.SelectedItem == null)
+            {
+                Affichage.Avertir("Choisissez d'abord un agent dans la liste.");
+                return;
+            }
+
+            int idAgent = ((Choix<int>)cboAgent.SelectedItem).Valeur;
+            try
+            {
+                AppServices.Tickets.AssignerTicket(Session.UtilisateurConnecte, idTicket, idAgent);
+                AfficherTicket();
+            }
+            catch (RegleMetierException ex)
+            {
+                Affichage.Avertir(ex.Message);
+            }
+        }
+
+        // =====================================================================
+        //  Zone "Traitement SAV" (agent assigné)
+        // =====================================================================
 
         /// <summary>Active seulement les actions autorisées par le cycle de vie du ticket.</summary>
         private void PreparerTraitement()

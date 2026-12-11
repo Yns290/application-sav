@@ -4,12 +4,18 @@ using SAV.WinForms.Outils;
 namespace SAV.WinForms.Formulaires
 {
     /// <summary>
-    /// Accueil de l'employé SAV : tous les tickets, avec un filtre (F09).
+    /// Accueil du personnel SAV. Une seule fenêtre qui s'adapte au rôle :
+    ///  - administrateur : TOUS les tickets (F09), avec la colonne "Agent" et le filtre "Non assignés" ;
+    ///  - agent SAV      : UNIQUEMENT les tickets qui lui sont assignés (RG15).
     /// </summary>
     public partial class FormTicketsSav : Form
     {
-        private const int FiltreATraiter = 0;  // tous sauf "Fermé"
-        private const int FiltreTous = 1;
+        // Textes des filtres généraux (les autres filtres sont un par statut).
+        private const string FiltreATraiter = "À traiter (non fermés)";
+        private const string FiltreTous = "Tous les tickets";
+        private const string FiltreNonAssignes = "Non assignés";
+
+        private bool estAdministrateur;
 
         public FormTicketsSav()
         {
@@ -18,25 +24,54 @@ namespace SAV.WinForms.Formulaires
 
         private void FormTicketsSav_Load(object sender, EventArgs e)
         {
-            lblBonjour.Text = "Bonjour " + Session.UtilisateurConnecte.Prenom + "  —  Espace employé SAV";
+            User utilisateur = Session.UtilisateurConnecte;
+            estAdministrateur = utilisateur.Role == Role.Administrateur;
 
-            // Liste du filtre : 2 choix généraux puis un choix par statut.
-            cboFiltre.Items.Add("À traiter (non fermés)");
-            cboFiltre.Items.Add("Tous les tickets");
+            if (estAdministrateur)
+            {
+                Text = "Application SAV - Administration des tickets";
+                lblBonjour.Text = "Bonjour " + utilisateur.Prenom + "  —  Administration SAV";
+                btnTraiter.Text = "Ouvrir / assigner";
+            }
+            else
+            {
+                Text = "Application SAV - Mes tickets à traiter";
+                lblBonjour.Text = "Bonjour " + utilisateur.Prenom + "  —  Agent SAV (" + utilisateur.Specialite + ")";
+                btnTraiter.Text = "Traiter le ticket";
+                colAgent.Visible = false;   // l'agent ne voit que ses tickets : colonne inutile
+            }
+
+            // Liste du filtre : choix généraux, puis un choix par statut.
+            cboFiltre.Items.Add(FiltreATraiter);
+            cboFiltre.Items.Add(FiltreTous);
+            if (estAdministrateur)
+            {
+                cboFiltre.Items.Add(FiltreNonAssignes);
+            }
             foreach (StatutTicket statut in Enum.GetValues<StatutTicket>())
             {
                 cboFiltre.Items.Add(new Choix<StatutTicket>(statut, "Statut : " + Libelles.Statut(statut)));
             }
 
             // Changer SelectedIndex déclenche cboFiltre_SelectedIndexChanged, qui charge la liste.
-            cboFiltre.SelectedIndex = FiltreATraiter;
+            cboFiltre.SelectedIndex = 0;
         }
 
         private void ChargerTickets()
         {
             grilleTickets.Rows.Clear();
 
-            List<SAVTicket> tickets = AppServices.Tickets.ConsulterTousLesTickets(Session.UtilisateurConnecte);
+            // Le service renvoie tous les tickets pour l'admin, ou seulement les siens pour un agent.
+            List<SAVTicket> tickets;
+            if (estAdministrateur)
+            {
+                tickets = AppServices.Tickets.ConsulterTousLesTickets(Session.UtilisateurConnecte);
+            }
+            else
+            {
+                tickets = AppServices.Tickets.ConsulterTicketsAgent(Session.UtilisateurConnecte);
+            }
+
             int nombreAffiches = 0;
             foreach (SAVTicket ticket in tickets)
             {
@@ -45,10 +80,15 @@ namespace SAV.WinForms.Formulaires
                     continue;
                 }
 
+                string agent = ticket.EstAssigne ? ticket.NomAgent : "— non assigné —";
                 int index = grilleTickets.Rows.Add(ticket.Id, Affichage.Date(ticket.DateCreation), ticket.NomClient,
                     ticket.NumeroCommande, ticket.NomProduit, ticket.Quantite, Libelles.Motif(ticket.Motif),
-                    Libelles.Solution(ticket.ResolutionSouhaitee), Libelles.Statut(ticket.Statut));
+                    Libelles.Solution(ticket.ResolutionSouhaitee), agent, Libelles.Statut(ticket.Statut));
                 grilleTickets.Rows[index].Cells[colStatut.Index].Style.ForeColor = Affichage.CouleurStatut(ticket.Statut);
+                if (!ticket.EstAssigne)
+                {
+                    grilleTickets.Rows[index].Cells[colAgent.Index].Style.ForeColor = Color.Firebrick;
+                }
                 nombreAffiches++;
             }
 
@@ -57,13 +97,21 @@ namespace SAV.WinForms.Formulaires
 
         private bool CorrespondAuFiltre(SAVTicket ticket)
         {
+            // Filtre "un statut précis"
             if (cboFiltre.SelectedItem is Choix<StatutTicket> choix)
             {
                 return ticket.Statut == choix.Valeur;
             }
-            if (cboFiltre.SelectedIndex == FiltreATraiter)
+
+            // Filtres généraux (l'élément choisi est alors un simple texte)
+            string filtre = cboFiltre.SelectedItem as string;
+            if (filtre == FiltreATraiter)
             {
                 return ticket.Statut != StatutTicket.Ferme;
+            }
+            if (filtre == FiltreNonAssignes)
+            {
+                return !ticket.EstAssigne;
             }
             return true; // FiltreTous
         }
@@ -82,7 +130,7 @@ namespace SAV.WinForms.Formulaires
                 fenetre.ShowDialog(this);
             }
 
-            // Le statut a peut-être changé : on recharge la liste.
+            // Le statut ou l'agent a peut-être changé : on recharge la liste.
             ChargerTickets();
         }
 

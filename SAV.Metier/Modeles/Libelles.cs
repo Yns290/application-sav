@@ -55,7 +55,13 @@ namespace SAV.Metier.Modeles
 
         public static string RoleUtilisateur(Role role)
         {
-            return role == Role.Client ? "Client" : "Employé SAV";
+            switch (role)
+            {
+                case Role.Client: return "Client";
+                case Role.Administrateur: return "Administrateur SAV";
+                case Role.AgentSav: return "Agent SAV";
+                default: return role.ToString();
+            }
         }
     }
 }

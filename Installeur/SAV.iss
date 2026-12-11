@@ -6,7 +6,7 @@
 ; =====================================================================
 
 #define NomApplication "Application SAV"
-#define Version        "1.0.0"
+#define Version        "1.1.0"
 #define Editeur        "BTS SIO SLAM - Projet SAV"
 #define NomExe         "SAV.exe"
 

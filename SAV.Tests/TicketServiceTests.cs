@@ -80,12 +80,22 @@ namespace SAV.Tests
         }
 
         [Fact]
-        public void Un_employe_ne_cree_pas_de_ticket()
+        public void Le_personnel_SAV_ne_cree_pas_de_ticket()
         {
             OrderLine ligne = UneLigneDe(Alice);
 
             Assert.Throws<RegleMetierException>(() => Tickets.CreerTicket(Sarah, ligne.Id, 1,
                 MotifRetour.Defectueux, EtatArticle.Ouvert, SolutionSouhaitee.Echange, "Test"));
+            Assert.Throws<RegleMetierException>(() => Tickets.CreerTicket(Karim, ligne.Id, 1,
+                MotifRetour.Defectueux, EtatArticle.Ouvert, SolutionSouhaitee.Echange, "Test"));
+        }
+
+        [Fact]
+        public void Un_nouveau_ticket_n_est_assigne_a_personne()
+        {
+            int id = CreerTicketValide(Alice);
+
+            Assert.False(Tickets.ConsulterTicket(Sarah, id).EstAssigne);
         }
 
         // ------------------------------------------------------------------
@@ -109,7 +119,7 @@ namespace SAV.Tests
         }
 
         [Fact]
-        public void L_employe_voit_les_tickets_de_tous_les_clients()   // F09
+        public void L_administrateur_voit_les_tickets_de_tous_les_clients()   // F09
         {
             CreerTicketValide(Alice);
             CreerTicketValide(Bruno);
@@ -121,32 +131,33 @@ namespace SAV.Tests
         }
 
         [Fact]
-        public void Un_client_ne_peut_pas_voir_tous_les_tickets()
+        public void Seul_l_administrateur_voit_tous_les_tickets()
         {
             Assert.Throws<RegleMetierException>(() => Tickets.ConsulterTousLesTickets(Alice));
+            Assert.Throws<RegleMetierException>(() => Tickets.ConsulterTousLesTickets(Karim));
         }
 
         // ------------------------------------------------------------------
-        //  Changement de statut
+        //  Changement de statut (par l'agent assigné)
         // ------------------------------------------------------------------
 
         [Fact]
         public void Un_client_ne_peut_pas_modifier_le_statut()   // RG11
         {
-            int id = CreerTicketValide(Alice);
+            int id = CreerTicketAssigne(Alice, Karim);
 
             Assert.Throws<RegleMetierException>(() => Tickets.ChangerStatut(Alice, id, StatutTicket.EnCours));
         }
 
         [Fact]
-        public void L_employe_fait_suivre_au_ticket_le_cycle_complet()   // F12, F13
+        public void L_agent_assigne_fait_suivre_au_ticket_le_cycle_complet()   // F12, F13
         {
-            int id = CreerTicketValide(Alice);
+            int id = CreerTicketAssigne(Alice, Karim);
 
-            Tickets.ChangerStatut(Sarah, id, StatutTicket.EnCours);
-            Tickets.Accepter(Sarah, id);
-            Tickets.ChangerStatut(Sarah, id, StatutTicket.Resolu);
-            Tickets.ChangerStatut(Sarah, id, StatutTicket.Ferme);
+            Tickets.ChangerStatut(Karim, id, StatutTicket.EnCours);
+            Tickets.Accepter(Karim, id);
+            Tickets.ChangerStatut(Karim, id, StatutTicket.Resolu);
+            Tickets.ChangerStatut(Karim, id, StatutTicket.Ferme);
 
             Assert.Equal(StatutTicket.Ferme, Tickets.ConsulterTicket(Alice, id).Statut);
         }
@@ -154,11 +165,11 @@ namespace SAV.Tests
         [Fact]
         public void Un_ticket_refuse_peut_etre_ferme_directement()
         {
-            int id = CreerTicketValide(Alice);
+            int id = CreerTicketAssigne(Alice, Karim);
 
-            Tickets.ChangerStatut(Sarah, id, StatutTicket.EnCours);
-            Tickets.Refuser(Sarah, id);
-            Tickets.ChangerStatut(Sarah, id, StatutTicket.Ferme);
+            Tickets.ChangerStatut(Karim, id, StatutTicket.EnCours);
+            Tickets.Refuser(Karim, id);
+            Tickets.ChangerStatut(Karim, id, StatutTicket.Ferme);
 
             Assert.Equal(StatutTicket.Ferme, Tickets.ConsulterTicket(Sarah, id).Statut);
         }
@@ -166,9 +177,9 @@ namespace SAV.Tests
         [Fact]
         public void On_ne_peut_pas_accepter_un_ticket_qui_n_est_pas_en_cours()
         {
-            int id = CreerTicketValide(Alice);   // statut "Nouveau"
+            int id = CreerTicketAssigne(Alice, Karim);   // statut "Nouveau"
 
-            Assert.Throws<RegleMetierException>(() => Tickets.Accepter(Sarah, id));
+            Assert.Throws<RegleMetierException>(() => Tickets.Accepter(Karim, id));
             Assert.Equal(StatutTicket.Nouveau, Tickets.ConsulterTicket(Sarah, id).Statut);
         }
     }

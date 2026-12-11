@@ -4,11 +4,17 @@ namespace SAV.Metier.Modeles
     // Le nom de chaque valeur est enregistré tel quel dans la base (ex. "EnCours").
     // Les textes affichés à l'écran ("En cours") sont dans la classe Libelles.
 
-    /// <summary>Rôle d'un utilisateur (cahier des charges, partie 10).</summary>
+    /// <summary>
+    /// Rôle d'un utilisateur.
+    ///  - Client         : crée des tickets sur ses articles et suit leur traitement ;
+    ///  - Administrateur : voit tous les tickets et les assigne aux agents ;
+    ///  - AgentSav       : traite les tickets qui lui sont assignés (change leur statut).
+    /// </summary>
     public enum Role
     {
         Client,
-        EmployeSav
+        Administrateur,
+        AgentSav
     }
 
     /// <summary>Motif de la demande SAV.</summary>

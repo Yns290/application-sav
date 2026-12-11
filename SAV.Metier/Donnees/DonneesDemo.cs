@@ -11,7 +11,9 @@ namespace SAV.Metier.Donnees
     /// Comptes de démonstration (aussi listés dans le README) :
     ///   alice.martin@demo.fr   / Client123!  (client)
     ///   bruno.petit@demo.fr    / Client123!  (client)
-    ///   sarah.lefevre@demo.fr  / Sav123!     (employée SAV)
+    ///   sarah.lefevre@demo.fr  / Sav123!     (administratrice SAV : assigne les tickets)
+    ///   karim.benali@demo.fr   / Sav123!     (agent SAV, spécialité : produits défectueux)
+    ///   julie.moreau@demo.fr   / Sav123!     (agent SAV, spécialité : livraison et colis)
     /// </summary>
     public static class DonneesDemo
     {
@@ -21,6 +23,8 @@ namespace SAV.Metier.Donnees
         public const string EmailAlice = "alice.martin@demo.fr";
         public const string EmailBruno = "bruno.petit@demo.fr";
         public const string EmailSarah = "sarah.lefevre@demo.fr";
+        public const string EmailKarim = "karim.benali@demo.fr";
+        public const string EmailJulie = "julie.moreau@demo.fr";
 
         public static void Inserer(SqliteConnection connexion)
         {
@@ -28,9 +32,11 @@ namespace SAV.Metier.Donnees
             using SqliteTransaction transaction = connexion.BeginTransaction();
 
             // --- Utilisateurs ---
-            int alice = AjouterUtilisateur(connexion, transaction, "Martin", "Alice", EmailAlice, MotDePasseClient, "Client");
-            int bruno = AjouterUtilisateur(connexion, transaction, "Petit", "Bruno", EmailBruno, MotDePasseClient, "Client");
-            AjouterUtilisateur(connexion, transaction, "Lefèvre", "Sarah", EmailSarah, MotDePasseEmploye, "EmployeSav");
+            int alice = AjouterUtilisateur(connexion, transaction, "Martin", "Alice", EmailAlice, MotDePasseClient, "Client", null);
+            int bruno = AjouterUtilisateur(connexion, transaction, "Petit", "Bruno", EmailBruno, MotDePasseClient, "Client", null);
+            AjouterUtilisateur(connexion, transaction, "Lefèvre", "Sarah", EmailSarah, MotDePasseEmploye, "Administrateur", null);
+            int karim = AjouterUtilisateur(connexion, transaction, "Benali", "Karim", EmailKarim, MotDePasseEmploye, "AgentSav", "Produits défectueux");
+            AjouterUtilisateur(connexion, transaction, "Moreau", "Julie", EmailJulie, MotDePasseEmploye, "AgentSav", "Livraison et colis");
 
             // --- Produits ---
             int casque = AjouterProduit(connexion, transaction, "CAS-001", "Casque Bluetooth", "Casque sans fil à réduction de bruit", 79.90m);
@@ -53,10 +59,12 @@ namespace SAV.Metier.Donnees
             int ligneClavier = AjouterLigne(connexion, transaction, commande3, clavier, 1, 89.00m);
             AjouterLigne(connexion, transaction, commande3, ssd, 2, 99.90m);
 
-            // --- Deux tickets déjà existants, pour que l'employé SAV ait quelque chose à traiter ---
-            AjouterTicket(connexion, transaction, ligneCable, 1, "Defectueux", "Ouvert", "Echange", "EnCours",
+            // --- Deux tickets déjà existants ---
+            // Ticket d'Alice : produit défectueux, déjà assigné à Karim qui l'a passé "En cours".
+            AjouterTicket(connexion, transaction, ligneCable, karim, 1, "Defectueux", "Ouvert", "Echange", "EnCours",
                 "Un des trois câbles ne charge plus mon téléphone.", new DateTime(2026, 10, 20, 10, 0, 0));
-            AjouterTicket(connexion, transaction, ligneClavier, 1, "Endommage", "Endommage", "Remboursement", "Nouveau",
+            // Ticket de Bruno : pas encore assigné (l'administratrice pourra l'assigner en démonstration).
+            AjouterTicket(connexion, transaction, ligneClavier, null, 1, "Endommage", "Endommage", "Remboursement", "Nouveau",
                 "Le clavier est arrivé avec deux touches cassées, le carton était abîmé.", new DateTime(2026, 11, 24, 16, 20, 0));
 
             transaction.Commit();
@@ -65,18 +73,19 @@ namespace SAV.Metier.Donnees
         // ---------------------------------------------------------------------------
 
         private static int AjouterUtilisateur(SqliteConnection connexion, SqliteTransaction transaction,
-            string nom, string prenom, string email, string motDePasse, string role)
+            string nom, string prenom, string email, string motDePasse, string role, string specialite)
         {
             using SqliteCommand commande = connexion.CreateCommand();
             commande.Transaction = transaction;
             commande.CommandText =
-                "INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role) " +
-                "VALUES (@nom, @prenom, @email, @motDePasse, @role) RETURNING id";
+                "INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role, specialite) " +
+                "VALUES (@nom, @prenom, @email, @motDePasse, @role, @specialite) RETURNING id";
             commande.Parameters.AddWithValue("@nom", nom);
             commande.Parameters.AddWithValue("@prenom", prenom);
             commande.Parameters.AddWithValue("@email", email);
             commande.Parameters.AddWithValue("@motDePasse", HachageMotDePasse.Hacher(motDePasse));
             commande.Parameters.AddWithValue("@role", role);
+            commande.Parameters.AddWithValue("@specialite", BaseDeDonnees.ValeurOuNull(specialite));
             return Convert.ToInt32(commande.ExecuteScalar());
         }
 
@@ -126,16 +135,17 @@ namespace SAV.Metier.Donnees
         }
 
         private static void AjouterTicket(SqliteConnection connexion, SqliteTransaction transaction,
-            int idLigne, int quantite, string motif, string etat, string solution, string statut,
+            int idLigne, int? idAgent, int quantite, string motif, string etat, string solution, string statut,
             string description, DateTime date)
         {
             using SqliteCommand commande = connexion.CreateCommand();
             commande.Transaction = transaction;
             commande.CommandText =
-                "INSERT INTO ticket_sav (id_ligne_commande, quantite, motif, etat_article, description, " +
+                "INSERT INTO ticket_sav (id_ligne_commande, id_agent, quantite, motif, etat_article, description, " +
                 "resolution_souhaitee, statut, date_creation, date_modification) " +
-                "VALUES (@idLigne, @quantite, @motif, @etat, @description, @solution, @statut, @date, @date)";
+                "VALUES (@idLigne, @idAgent, @quantite, @motif, @etat, @description, @solution, @statut, @date, @date)";
             commande.Parameters.AddWithValue("@idLigne", idLigne);
+            commande.Parameters.AddWithValue("@idAgent", BaseDeDonnees.ValeurOuNull(idAgent));
             commande.Parameters.AddWithValue("@quantite", quantite);
             commande.Parameters.AddWithValue("@motif", motif);
             commande.Parameters.AddWithValue("@etat", etat);

@@ -31,7 +31,17 @@ namespace SAV.Tests
             User utilisateur = Auth.Authentifier(DonneesDemo.EmailSarah, DonneesDemo.MotDePasseEmploye);
 
             Assert.NotNull(utilisateur);
-            Assert.Equal(Role.EmployeSav, utilisateur.Role);
+            Assert.Equal(Role.Administrateur, utilisateur.Role);
+        }
+
+        [Fact]
+        public void Un_agent_se_connecte_avec_son_role_et_sa_specialite()
+        {
+            User utilisateur = Auth.Authentifier(DonneesDemo.EmailKarim, DonneesDemo.MotDePasseEmploye);
+
+            Assert.NotNull(utilisateur);
+            Assert.Equal(Role.AgentSav, utilisateur.Role);
+            Assert.False(string.IsNullOrEmpty(utilisateur.Specialite));
         }
 
         [Fact]

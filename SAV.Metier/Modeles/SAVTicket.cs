@@ -10,6 +10,12 @@ namespace SAV.Metier.Modeles
         public int Id { get; set; }
         public int IdLigneCommande { get; set; }
 
+        /// <summary>
+        /// Agent SAV à qui le ticket est assigné (RG14).
+        /// "int?" signifie que la valeur peut être vide (null) : ticket pas encore assigné.
+        /// </summary>
+        public int? IdAgent { get; set; }
+
         /// <summary>Quantité concernée : entre 1 et la quantité achetée (RG06).</summary>
         public int Quantite { get; set; }
 
@@ -28,5 +34,13 @@ namespace SAV.Metier.Modeles
         public int QuantiteAchetee { get; set; }
         public int IdClient { get; set; }
         public string NomClient { get; set; }
+
+        /// <summary>Prénom et nom de l'agent assigné, ou null si le ticket n'est pas assigné.</summary>
+        public string NomAgent { get; set; }
+
+        public bool EstAssigne
+        {
+            get { return IdAgent != null; }
+        }
     }
 }

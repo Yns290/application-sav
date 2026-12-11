@@ -10,7 +10,7 @@ namespace SAV.Metier.Donnees
     /// </summary>
     public class UserRepository
     {
-        private const string Colonnes = "id, nom, prenom, email, mot_de_passe, role";
+        private const string Colonnes = "id, nom, prenom, email, mot_de_passe, role, specialite";
 
         private readonly BaseDeDonnees baseDeDonnees;
 
@@ -45,6 +45,23 @@ namespace SAV.Metier.Donnees
             return lecteur.Read() ? Lire(lecteur) : null;
         }
 
+        /// <summary>Tous les agents SAV, triés par nom (pour la liste d'assignation).</summary>
+        public List<User> FindAgents()
+        {
+            using SqliteConnection connexion = baseDeDonnees.OuvrirConnexion();
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.CommandText = "SELECT " + Colonnes + " FROM utilisateur WHERE role = @role ORDER BY nom, prenom";
+            commande.Parameters.AddWithValue("@role", Role.AgentSav.ToString());
+
+            List<User> agents = new List<User>();
+            using SqliteDataReader lecteur = commande.ExecuteReader();
+            while (lecteur.Read())
+            {
+                agents.Add(Lire(lecteur));
+            }
+            return agents;
+        }
+
         /// <summary>Transforme la ligne lue en objet User.</summary>
         private static User Lire(SqliteDataReader lecteur)
         {
@@ -55,6 +72,8 @@ namespace SAV.Metier.Donnees
             utilisateur.Email = lecteur["email"].ToString();
             utilisateur.MotDePasse = lecteur["mot_de_passe"].ToString();
             utilisateur.Role = Enum.Parse<Role>(lecteur["role"].ToString());
+            // "as string" : donne null si la colonne est vide (cas des non-agents).
+            utilisateur.Specialite = lecteur["specialite"] as string;
             return utilisateur;
         }
     }

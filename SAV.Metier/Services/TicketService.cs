@@ -14,12 +14,15 @@ namespace SAV.Metier.Services
         private readonly TicketRepository tickets;
         private readonly OrderLineRepository lignes;
         private readonly OrderRepository commandes;
+        private readonly UserRepository utilisateurs;
 
-        public TicketService(TicketRepository tickets, OrderLineRepository lignes, OrderRepository commandes)
+        public TicketService(TicketRepository tickets, OrderLineRepository lignes, OrderRepository commandes,
+            UserRepository utilisateurs)
         {
             this.tickets = tickets;
             this.lignes = lignes;
             this.commandes = commandes;
+            this.utilisateurs = utilisateurs;
         }
 
         // =====================================================================
@@ -92,12 +95,14 @@ namespace SAV.Metier.Services
         }
 
         // =====================================================================
-        //  Côté client ET employé
+        //  Côté client, administrateur ET agent
         // =====================================================================
 
         /// <summary>
-        /// F06 / F10 : détail d'un ticket.
-        /// Un client ne peut voir que ses propres tickets (RG02) ; un employé SAV voit tout.
+        /// F06 / F10 : détail d'un ticket. Chacun ne voit que ce qui le concerne :
+        ///  - un client : uniquement ses propres tickets (RG02) ;
+        ///  - un agent  : uniquement les tickets qui lui sont assignés (RG15) ;
+        ///  - l'administrateur : tous les tickets.
         /// </summary>
         public SAVTicket ConsulterTicket(User utilisateur, int idTicket)
         {
@@ -117,44 +122,107 @@ namespace SAV.Metier.Services
                 throw new RegleMetierException("Ce ticket ne vous appartient pas.");
             }
 
+            if (utilisateur.Role == Role.AgentSav && ticket.IdAgent != utilisateur.Id)
+            {
+                throw new RegleMetierException("Ce ticket n'est pas assigné à vous.");
+            }
+
             return ticket;
         }
 
         // =====================================================================
-        //  Côté employé SAV
+        //  Côté administrateur SAV : voir tous les tickets et les assigner
         // =====================================================================
 
-        /// <summary>F09 : tous les tickets (réservé au service SAV).</summary>
-        public List<SAVTicket> ConsulterTousLesTickets(User employe)
+        /// <summary>F09 : tous les tickets (réservé à l'administrateur).</summary>
+        public List<SAVTicket> ConsulterTousLesTickets(User administrateur)
         {
-            Controles.VerifierRole(employe, Role.EmployeSav);
+            Controles.VerifierRole(administrateur, Role.Administrateur);
             return tickets.All();
         }
 
-        /// <summary>F12 : accepter la demande.</summary>
-        public void Accepter(User employe, int idTicket)
+        /// <summary>Liste des agents SAV, pour choisir à qui assigner un ticket.</summary>
+        public List<User> ListerAgents(User administrateur)
         {
-            ChangerStatut(employe, idTicket, StatutTicket.Accepte);
-        }
-
-        /// <summary>F12 : refuser la demande.</summary>
-        public void Refuser(User employe, int idTicket)
-        {
-            ChangerStatut(employe, idTicket, StatutTicket.Refuse);
+            Controles.VerifierRole(administrateur, Role.Administrateur);
+            return utilisateurs.FindAgents();
         }
 
         /// <summary>
-        /// F13 : faire évoluer le statut.
-        /// RG11 : seul un employé SAV peut le faire, et seulement selon le cycle de vie.
+        /// Assigner (ou réassigner) un ticket à un agent.
+        /// RG13 : seul l'administrateur peut assigner, et uniquement à un agent SAV.
+        /// RG14 : un seul agent par ticket ; réassignation possible tant que le ticket n'est pas fermé.
+        /// L'assignation ne change pas le statut : c'est l'agent qui fera évoluer le ticket.
         /// </summary>
-        public void ChangerStatut(User employe, int idTicket, StatutTicket nouveauStatut)
+        public void AssignerTicket(User administrateur, int idTicket, int idAgent)
         {
-            Controles.VerifierRole(employe, Role.EmployeSav);
+            Controles.VerifierRole(administrateur, Role.Administrateur);
 
             SAVTicket ticket = tickets.Find(idTicket);
             if (ticket == null)
             {
                 throw new RegleMetierException("Ce ticket n'existe pas.");
+            }
+
+            if (ticket.Statut == StatutTicket.Ferme)
+            {
+                throw new RegleMetierException("Ce ticket est fermé : il ne peut plus être assigné.");
+            }
+
+            User agent = utilisateurs.Find(idAgent);
+            if (agent == null || agent.Role != Role.AgentSav)
+            {
+                throw new RegleMetierException("La personne choisie n'est pas un agent SAV.");
+            }
+
+            if (ticket.IdAgent == idAgent)
+            {
+                throw new RegleMetierException("Ce ticket est déjà assigné à " + agent.NomComplet + ".");
+            }
+
+            tickets.Assign(idTicket, idAgent);
+        }
+
+        // =====================================================================
+        //  Côté agent SAV : traiter les tickets qui lui sont assignés
+        // =====================================================================
+
+        /// <summary>RG15 : un agent ne voit que les tickets qui lui sont assignés.</summary>
+        public List<SAVTicket> ConsulterTicketsAgent(User agent)
+        {
+            Controles.VerifierRole(agent, Role.AgentSav);
+            return tickets.FindByAgent(agent.Id);
+        }
+
+        /// <summary>F12 : accepter la demande.</summary>
+        public void Accepter(User agent, int idTicket)
+        {
+            ChangerStatut(agent, idTicket, StatutTicket.Accepte);
+        }
+
+        /// <summary>F12 : refuser la demande.</summary>
+        public void Refuser(User agent, int idTicket)
+        {
+            ChangerStatut(agent, idTicket, StatutTicket.Refuse);
+        }
+
+        /// <summary>
+        /// F13 : faire évoluer le statut.
+        /// RG11 : seul l'agent ASSIGNÉ au ticket peut le faire, et seulement selon le cycle de vie.
+        /// </summary>
+        public void ChangerStatut(User agent, int idTicket, StatutTicket nouveauStatut)
+        {
+            Controles.VerifierRole(agent, Role.AgentSav);
+
+            SAVTicket ticket = tickets.Find(idTicket);
+            if (ticket == null)
+            {
+                throw new RegleMetierException("Ce ticket n'existe pas.");
+            }
+
+            if (ticket.IdAgent != agent.Id)
+            {
+                throw new RegleMetierException("Seul l'agent assigné à ce ticket peut modifier son statut.");
             }
 
             if (!CycleTicket.EstAutorisee(ticket.Statut, nouveauStatut))

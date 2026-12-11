@@ -25,7 +25,7 @@ namespace SAV.WinForms.Outils
 
             Auth = new AuthService(utilisateurs);
             Commandes = new CommandeService(commandes, lignes);
-            Tickets = new TicketService(tickets, lignes, commandes);
+            Tickets = new TicketService(tickets, lignes, commandes, utilisateurs);
         }
     }
 }

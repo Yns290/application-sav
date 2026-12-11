@@ -5,23 +5,28 @@ namespace SAV.Metier.Donnees
 {
     /// <summary>
     /// Accès à la table "ticket_sav".
-    /// Méthodes create, find, findByUser, all et updateStatus du diagramme de classes.
+    /// Méthodes create, find, findByUser, all et updateStatus du diagramme de classes,
+    /// plus findByAgent et assign (V1.1 : assignation des tickets aux agents).
     /// </summary>
     public class TicketRepository
     {
         // Requête commune : le ticket + les informations utiles à l'affichage
-        // (produit, commande, client), récupérées par jointures.
+        // (produit, commande, client, agent), récupérées par jointures.
+        // "LEFT JOIN" pour l'agent : le ticket est quand même trouvé s'il n'est assigné à personne
+        // (nom_agent vaut alors NULL).
         private const string Requete =
-            "SELECT t.id, t.id_ligne_commande, t.quantite, t.motif, t.etat_article, t.description, " +
+            "SELECT t.id, t.id_ligne_commande, t.id_agent, t.quantite, t.motif, t.etat_article, t.description, " +
             "       t.resolution_souhaitee, t.statut, t.date_creation, t.date_modification, " +
             "       p.nom AS nom_produit, p.reference AS reference_produit, " +
             "       c.numero AS numero_commande, l.quantite AS quantite_achetee, " +
-            "       u.id AS id_client, u.prenom || ' ' || u.nom AS nom_client " +
+            "       u.id AS id_client, u.prenom || ' ' || u.nom AS nom_client, " +
+            "       a.prenom || ' ' || a.nom AS nom_agent " +
             "FROM ticket_sav t " +
             "JOIN ligne_commande l ON l.id = t.id_ligne_commande " +
             "JOIN produit p        ON p.id = l.id_produit " +
             "JOIN commande c       ON c.id = l.id_commande " +
-            "JOIN utilisateur u    ON u.id = c.id_utilisateur ";
+            "JOIN utilisateur u    ON u.id = c.id_utilisateur " +
+            "LEFT JOIN utilisateur a ON a.id = t.id_agent ";
 
         private readonly BaseDeDonnees baseDeDonnees;
 
@@ -76,7 +81,17 @@ namespace SAV.Metier.Donnees
             return LireListe(commande);
         }
 
-        /// <summary>Tous les tickets (pour le service SAV), du plus récent au plus ancien.</summary>
+        /// <summary>Tickets assignés à un agent, du plus récent au plus ancien.</summary>
+        public List<SAVTicket> FindByAgent(int idAgent)
+        {
+            using SqliteConnection connexion = baseDeDonnees.OuvrirConnexion();
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.CommandText = Requete + "WHERE t.id_agent = @idAgent ORDER BY t.date_creation DESC";
+            commande.Parameters.AddWithValue("@idAgent", idAgent);
+            return LireListe(commande);
+        }
+
+        /// <summary>Tous les tickets (pour l'administrateur), du plus récent au plus ancien.</summary>
         public List<SAVTicket> All()
         {
             using SqliteConnection connexion = baseDeDonnees.OuvrirConnexion();
@@ -93,6 +108,21 @@ namespace SAV.Metier.Donnees
             commande.CommandText =
                 "UPDATE ticket_sav SET statut = @statut, date_modification = @date WHERE id = @id";
             commande.Parameters.AddWithValue("@statut", statut.ToString());
+            commande.Parameters.AddWithValue("@date", BaseDeDonnees.DateVersTexte(DateTime.Now));
+            commande.Parameters.AddWithValue("@id", id);
+
+            int lignesModifiees = commande.ExecuteNonQuery();
+            return lignesModifiees > 0;
+        }
+
+        /// <summary>Assigne le ticket à un agent et met à jour la date de modification. Vrai si le ticket existe.</summary>
+        public bool Assign(int id, int idAgent)
+        {
+            using SqliteConnection connexion = baseDeDonnees.OuvrirConnexion();
+            using SqliteCommand commande = connexion.CreateCommand();
+            commande.CommandText =
+                "UPDATE ticket_sav SET id_agent = @idAgent, date_modification = @date WHERE id = @id";
+            commande.Parameters.AddWithValue("@idAgent", idAgent);
             commande.Parameters.AddWithValue("@date", BaseDeDonnees.DateVersTexte(DateTime.Now));
             commande.Parameters.AddWithValue("@id", id);
 
@@ -118,6 +148,10 @@ namespace SAV.Metier.Donnees
             SAVTicket ticket = new SAVTicket();
             ticket.Id = Convert.ToInt32(lecteur["id"]);
             ticket.IdLigneCommande = Convert.ToInt32(lecteur["id_ligne_commande"]);
+            if (lecteur["id_agent"] != DBNull.Value)   // DBNull = colonne vide en base
+            {
+                ticket.IdAgent = Convert.ToInt32(lecteur["id_agent"]);
+            }
             ticket.Quantite = Convert.ToInt32(lecteur["quantite"]);
             ticket.Motif = Enum.Parse<MotifRetour>(lecteur["motif"].ToString());
             ticket.EtatArticle = Enum.Parse<EtatArticle>(lecteur["etat_article"].ToString());
@@ -133,6 +167,7 @@ namespace SAV.Metier.Donnees
             ticket.QuantiteAchetee = Convert.ToInt32(lecteur["quantite_achetee"]);
             ticket.IdClient = Convert.ToInt32(lecteur["id_client"]);
             ticket.NomClient = lecteur["nom_client"].ToString();
+            ticket.NomAgent = lecteur["nom_agent"] as string;   // null si pas d'agent
             return ticket;
         }
     }

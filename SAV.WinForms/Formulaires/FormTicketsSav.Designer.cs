@@ -33,6 +33,7 @@ namespace SAV.WinForms.Formulaires
             colQuantite = new DataGridViewTextBoxColumn();
             colMotif = new DataGridViewTextBoxColumn();
             colSolution = new DataGridViewTextBoxColumn();
+            colAgent = new DataGridViewTextBoxColumn();
             colStatut = new DataGridViewTextBoxColumn();
             btnTraiter = new Button();
             btnDeconnexion = new Button();
@@ -59,7 +60,7 @@ namespace SAV.WinForms.Formulaires
             cboFiltre.DropDownStyle = ComboBoxStyle.DropDownList;
             cboFiltre.Location = new Point(85, 60);
             cboFiltre.Name = "cboFiltre";
-            cboFiltre.Size = new Size(210, 23);
+            cboFiltre.Size = new Size(230, 23);
             cboFiltre.TabIndex = 0;
             cboFiltre.SelectedIndexChanged += cboFiltre_SelectedIndexChanged;
             //
@@ -67,13 +68,13 @@ namespace SAV.WinForms.Formulaires
             //
             lblCompteur.AutoSize = true;
             lblCompteur.ForeColor = Color.DimGray;
-            lblCompteur.Location = new Point(310, 63);
+            lblCompteur.Location = new Point(330, 63);
             lblCompteur.Name = "lblCompteur";
             lblCompteur.Text = "";
             //
             // btnActualiser
             //
-            btnActualiser.Location = new Point(820, 55);
+            btnActualiser.Location = new Point(920, 55);
             btnActualiser.Name = "btnActualiser";
             btnActualiser.Size = new Size(120, 32);
             btnActualiser.TabIndex = 1;
@@ -88,14 +89,14 @@ namespace SAV.WinForms.Formulaires
             grilleTickets.AllowUserToResizeRows = false;
             grilleTickets.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             grilleTickets.BackgroundColor = Color.White;
-            grilleTickets.Columns.AddRange(new DataGridViewColumn[] { colId, colDate, colClient, colCommande, colProduit, colQuantite, colMotif, colSolution, colStatut });
+            grilleTickets.Columns.AddRange(new DataGridViewColumn[] { colId, colDate, colClient, colCommande, colProduit, colQuantite, colMotif, colSolution, colAgent, colStatut });
             grilleTickets.Location = new Point(20, 100);
             grilleTickets.MultiSelect = false;
             grilleTickets.Name = "grilleTickets";
             grilleTickets.ReadOnly = true;
             grilleTickets.RowHeadersVisible = false;
             grilleTickets.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            grilleTickets.Size = new Size(920, 320);
+            grilleTickets.Size = new Size(1020, 320);
             grilleTickets.TabIndex = 2;
             grilleTickets.CellDoubleClick += grilleTickets_CellDoubleClick;
             //
@@ -147,6 +148,12 @@ namespace SAV.WinForms.Formulaires
             colSolution.HeaderText = "Solution";
             colSolution.Name = "colSolution";
             //
+            // colAgent
+            //
+            colAgent.FillWeight = 85F;
+            colAgent.HeaderText = "Agent";
+            colAgent.Name = "colAgent";
+            //
             // colStatut
             //
             colStatut.FillWeight = 60F;
@@ -157,7 +164,7 @@ namespace SAV.WinForms.Formulaires
             //
             btnTraiter.Location = new Point(20, 435);
             btnTraiter.Name = "btnTraiter";
-            btnTraiter.Size = new Size(180, 40);
+            btnTraiter.Size = new Size(200, 40);
             btnTraiter.TabIndex = 3;
             btnTraiter.Text = "Traiter le ticket";
             btnTraiter.UseVisualStyleBackColor = true;
@@ -165,7 +172,7 @@ namespace SAV.WinForms.Formulaires
             //
             // btnDeconnexion
             //
-            btnDeconnexion.Location = new Point(760, 435);
+            btnDeconnexion.Location = new Point(860, 435);
             btnDeconnexion.Name = "btnDeconnexion";
             btnDeconnexion.Size = new Size(180, 40);
             btnDeconnexion.TabIndex = 4;
@@ -177,7 +184,7 @@ namespace SAV.WinForms.Formulaires
             //
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(960, 495);
+            ClientSize = new Size(1060, 495);
             Controls.Add(lblBonjour);
             Controls.Add(lblFiltre);
             Controls.Add(cboFiltre);
@@ -213,6 +220,7 @@ namespace SAV.WinForms.Formulaires
         private DataGridViewTextBoxColumn colQuantite;
         private DataGridViewTextBoxColumn colMotif;
         private DataGridViewTextBoxColumn colSolution;
+        private DataGridViewTextBoxColumn colAgent;
         private DataGridViewTextBoxColumn colStatut;
         private Button btnTraiter;
         private Button btnDeconnexion;

@@ -35,6 +35,8 @@ namespace SAV.WinForms.Formulaires
             }
             else
             {
+                // Administrateur ET agent : même fenêtre, qui s'adapte au rôle
+                // (tous les tickets pour l'admin, seulement les siens pour l'agent).
                 accueil = new FormTicketsSav();
             }
 

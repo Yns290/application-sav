@@ -1,4 +1,4 @@
-# Application SAV – Version 1
+# Application SAV – Version 1.1
 
 Application de bureau Windows de gestion d'un Service Après-Vente (projet BTS SIO SLAM).
 Écrite en **C# (.NET 10)** avec **WinForms** pour les fenêtres et **SQLite** pour la base de données.
@@ -8,29 +8,38 @@ Application de bureau Windows de gestion d'un Service Après-Vente (projet BTS S
 ## 1. Comptes de démonstration
 
 Au premier lancement, la base est créée avec des données de démonstration
-(3 utilisateurs, 6 produits, 3 commandes, 2 tickets).
+(5 utilisateurs, 6 produits, 3 commandes, 2 tickets).
 
 | Rôle | E-mail | Mot de passe |
 |---|---|---|
 | Client | `alice.martin@demo.fr` | `Client123!` |
 | Client | `bruno.petit@demo.fr` | `Client123!` |
-| Employée SAV | `sarah.lefevre@demo.fr` | `Sav123!` |
+| Administratrice SAV (assigne les tickets) | `sarah.lefevre@demo.fr` | `Sav123!` |
+| Agent SAV – produits défectueux | `karim.benali@demo.fr` | `Sav123!` |
+| Agent SAV – livraison et colis | `julie.moreau@demo.fr` | `Sav123!` |
 
 ---
 
-## 2. Ce que fait la V1
+## 2. Ce que fait l'application
 
-| Réf. | Fonctionnalité | Fenêtre |
-|---|---|---|
-| F01 | S'authentifier | `FormConnexion` |
-| F02 | Consulter ses commandes | `FormCommandes` |
-| F03 | Consulter une commande (articles, quantités, prix) | `FormDetailCommande` |
-| F04 | Créer un ticket SAV sur un article | `FormCreerTicket` |
-| F05 | Consulter ses tickets | `FormMesTickets` |
-| F06 / F10 | Consulter le détail d'un ticket | `FormDetailTicket` |
-| F09 | Consulter tous les tickets (avec filtre) | `FormTicketsSav` |
-| F12 | Accepter ou refuser une demande | `FormDetailTicket` |
-| F13 | Faire évoluer le statut | `FormDetailTicket` |
+**3 rôles** : le **client** crée et suit ses tickets ; l'**administrateur SAV** voit tous les tickets
+et les **assigne** à un agent selon le problème ; l'**agent SAV** traite **uniquement les tickets qui
+lui sont assignés** (il est le seul à pouvoir changer leur statut).
+Détail des changements de la V1.1 : [Documentation/Modifications_V1.1_agents.md](Documentation/Modifications_V1.1_agents.md).
+
+| Réf. | Fonctionnalité | Qui | Fenêtre |
+|---|---|---|---|
+| F01 | S'authentifier | Tous | `FormConnexion` |
+| F02 | Consulter ses commandes | Client | `FormCommandes` |
+| F03 | Consulter une commande (articles, quantités, prix) | Client | `FormDetailCommande` |
+| F04 | Créer un ticket SAV sur un article | Client | `FormCreerTicket` |
+| F05 | Consulter ses tickets | Client | `FormMesTickets` |
+| F06 / F10 | Consulter le détail d'un ticket | Tous (chacun les siens, l'admin tous) | `FormDetailTicket` |
+| F09 | Consulter tous les tickets (filtre « Non assignés ») | Administrateur | `FormTicketsSav` |
+| F14 | Assigner / réassigner un ticket à un agent | Administrateur | `FormDetailTicket` |
+| F15 | Consulter les tickets qui lui sont assignés | Agent | `FormTicketsSav` |
+| F12 | Accepter ou refuser une demande | Agent assigné | `FormDetailTicket` |
+| F13 | Faire évoluer le statut | Agent assigné | `FormDetailTicket` |
 
 **Prévu en V2** : messages (F07, F11) et pièces jointes (F08).
 Les tables `message` et `piece_jointe` existent déjà dans la base.
@@ -71,7 +80,7 @@ SAV.sln                     ← la "solution" : regroupe les 3 projets
 │   ├── Formulaires/        ← 7 fenêtres (.cs = code, .Designer.cs = dessin)
 │   └── Outils/             ← session de l'utilisateur connecté, aides d'affichage
 │
-├── SAV.Tests/              ← 39 tests automatiques des règles de gestion
+├── SAV.Tests/              ← 55 tests automatiques des règles de gestion
 │
 └── Installeur/             ← fabrication du programme d'installation
     ├── SAV.iss             ← script Inno Setup

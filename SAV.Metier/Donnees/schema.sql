@@ -5,20 +5,26 @@
 --  Ce script est exécuté automatiquement au démarrage de l'application.
 --  "IF NOT EXISTS" : si les tables existent déjà, rien n'est modifié.
 --
+--  Version du schéma : 2 (V1.1 - ajout des agents SAV et de l'assignation).
+--  Si la base sur le disque est d'une version plus ancienne, l'application
+--  la supprime et la recrée (voir BaseDeDonnees.cs).
+--
 --  Les tables "message" et "piece_jointe" sont créées dès la V1 pour que
 --  la base n'ait pas à être modifiée en V2, mais elles ne sont pas
 --  encore utilisées par l'application.
 -- =====================================================================
 
--- Utilisateur : un client ou un employé du service SAV.
+-- Utilisateur : un client, l'administrateur SAV ou un agent SAV.
 -- Le mot de passe est stocké haché (jamais en clair).
+-- "specialite" n'est remplie que pour les agents (ex. "Produits défectueux").
 CREATE TABLE IF NOT EXISTS utilisateur (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     nom           TEXT    NOT NULL,
     prenom        TEXT    NOT NULL,
     email         TEXT    NOT NULL UNIQUE COLLATE NOCASE,
     mot_de_passe  TEXT    NOT NULL,
-    role          TEXT    NOT NULL CHECK (role IN ('Client', 'EmployeSav'))
+    role          TEXT    NOT NULL CHECK (role IN ('Client', 'Administrateur', 'AgentSav')),
+    specialite    TEXT
 );
 
 -- Produit vendu par l'entreprise.
@@ -50,9 +56,12 @@ CREATE TABLE IF NOT EXISTS ligne_commande (
 
 -- Ticket SAV : concerne exactement une ligne de commande (RG05).
 -- La règle "quantité <= quantité achetée" (RG06) est vérifiée par l'application.
+-- "id_agent" : l'agent SAV à qui l'administrateur a assigné le ticket.
+--              Vide (NULL) tant que le ticket n'est assigné à personne (RG14).
 CREATE TABLE IF NOT EXISTS ticket_sav (
     id                    INTEGER PRIMARY KEY AUTOINCREMENT,
     id_ligne_commande     INTEGER NOT NULL REFERENCES ligne_commande(id),
+    id_agent              INTEGER REFERENCES utilisateur(id),
     quantite              INTEGER NOT NULL CHECK (quantite > 0),
     motif                 TEXT    NOT NULL CHECK (motif IN ('Defectueux', 'Endommage', 'MauvaisArticle', 'ArticleManquant', 'Autre')),
     etat_article          TEXT    NOT NULL CHECK (etat_article IN ('NonOuvert', 'Ouvert', 'Endommage')),
