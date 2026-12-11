@@ -1,4 +1,7 @@
-# Version 1.1 – Assignation des tickets aux agents SAV
+# Versions 1.1 et 1.2 – Assignation des tickets aux agents SAV
+
+> **V1.1** : rôles administrateur / agent et assignation (parties 1 à 5).
+> **V1.2** : le client voit qui traite son ticket, 4 agents, données de démo enrichies (partie 6).
 
 ## 1. La demande du professeur
 
@@ -13,9 +16,9 @@
 
 | Rôle | Compte de démo | Ce qu'il peut faire |
 |---|---|---|
-| **Client** | Alice, Bruno | Inchangé. Il voit en plus **quel agent** s'occupe de son ticket. |
+| **Client** | Alice, Bruno, Chloé, Lucas | Inchangé. Il voit en plus **quel agent** s'occupe de son ticket. |
 | **Administrateur SAV** *(ancien « employé SAV »)* | Sarah | Voit **tous** les tickets, filtre « Non assignés », **assigne / réassigne** un ticket à un agent. **Ne change plus les statuts.** |
-| **Agent SAV** *(nouveau)* | Karim (produits défectueux), Julie (livraison et colis) | Voit **uniquement ses tickets**, les **accepte / refuse** et fait **évoluer leur statut**. |
+| **Agent SAV** *(nouveau)* | Karim (produits défectueux), Julie (livraison et colis), Thomas (erreurs de préparation), Inès (autres demandes) | Voit **uniquement ses tickets**, les **accepte / refuse** et fait **évoluer leur statut**. |
 
 **Déroulement d'un ticket :**
 
@@ -123,15 +126,62 @@ c'est lui qui décide (pas d'assignation automatique).
 
 ---
 
-## 6. Démonstration (3 minutes)
+## 6. Version 1.2 – ce qui a été ajouté
 
-1. **Sarah (admin)** : filtre « Non assignés » → ouvrir le ticket de Bruno (clavier endommagé)
-   → choisir **Julie – Livraison et colis** → **Assigner**. Montrer qu'il n'y a pas de bouton pour changer le statut.
-2. **Karim (agent)** : il ne voit **que** le ticket d'Alice, pas celui de Bruno.
-3. **Julie (agent)** : elle voit le ticket de Bruno → « En cours » → Accepter → Résolu → Fermé.
-4. **Bruno (client)** : son ticket est « Fermé », pris en charge par Julie Moreau.
+### Le client voit qui traite son ticket
+- Liste « Mes tickets » : nouvelle colonne **« Pris en charge par »**, par exemple
+  *Julie Moreau (Livraison et colis)*, ou *En attente d'attribution* tant que l'administrateur
+  n'a pas choisi d'agent.
+- Détail du ticket : la ligne **« Pris en charge par »** affiche *Karim Benali – Agent SAV, service « Produits défectueux »*.
 
-## 7. Questions probables
+### 4 agents au lieu de 2
+Avec 2 agents, les motifs « Mauvais article », « Article manquant » et « Autre » n'avaient pas de
+spécialiste. Il y a maintenant un agent pour chaque type de problème :
+
+| Motif du ticket | Agent | Spécialité |
+|---|---|---|
+| Défectueux | Karim Benali | Produits défectueux |
+| Endommagé | Julie Moreau | Livraison et colis |
+| Mauvais article, Article manquant | Thomas Garnier | Erreurs de préparation |
+| Autre | Inès Lambert | Autres demandes |
+
+### Plus de données pour la démonstration
+4 clients (Alice, Bruno, Chloé, Lucas), 12 produits, 6 commandes et **10 tickets**.
+Chaque statut est représenté (Nouveau, En cours, Accepté, Refusé, Résolu, Fermé), et
+**3 tickets ne sont pas encore assignés**, pour que l'administratrice puisse les distribuer.
+
+### Fichiers modifiés en V1.2
+
+| Fichier | Modification |
+|---|---|
+| `SAV.Metier/Modeles/SAVTicket.cs` | Nouvelle propriété `SpecialiteAgent`. |
+| `SAV.Metier/Donnees/TicketRepository.cs` | La requête lit aussi `a.specialite` (la spécialité de l'agent, grâce au même `LEFT JOIN`). |
+| `SAV.Metier/Donnees/DonneesDemo.cs` | 2 clients, 2 agents, 6 produits, 3 commandes et 8 tickets en plus. Les tickets ont maintenant une date de modification différente de leur date de création. |
+| `SAV.Metier/Donnees/BaseDeDonnees.cs`, `schema.sql` | Version de schéma **3** : la base est recréée une fois pour charger les nouvelles données de démo. La structure des tables n'a pas changé. |
+| `SAV.WinForms/Outils/Affichage.cs` | Méthodes `AgentCourt()` et `AgentComplet()` : elles écrivent le nom et le service de l'agent, ou « En attente d'attribution ». |
+| `SAV.WinForms/Formulaires/FormMesTickets.cs` + `.Designer.cs` | Colonne « Pris en charge par » ; fenêtre élargie. |
+| `SAV.WinForms/Formulaires/FormDetailTicket.cs` + `.Designer.cs` | Ligne « Pris en charge par » avec le service de l'agent. |
+| `SAV.Tests/AffectationTests.cs` | 2 tests en plus : le client voit le nom et le service de l'agent ; un ticket non assigné n'a pas d'agent. **57 tests au total.** |
+
+## 7. Démonstration (5 minutes)
+
+1. **Lucas (client)** : `lucas.bernard@demo.fr`, « Mes tickets ». Il voit que son ticket « Webcam »
+   est pris en charge par **Inès Lambert (Autres demandes)**, et que celui de l'enceinte a été refusé par Julie.
+2. **Sarah (administratrice)** : filtre « Non assignés ». Il y a 3 tickets.
+   - Clavier de Bruno (Endommagé) → **Julie**
+   - Cartouches de Chloé (Article manquant) → **Thomas**
+   - Écran d'Alice (Défectueux) → **Karim**
+
+   Montrer qu'elle n'a aucun bouton pour changer le statut.
+3. **Karim (agent)** : il voit **uniquement ses tickets** : câble, smartphone et écran. Son ticket SSD, déjà fermé,
+   apparaît avec le filtre « Tous les tickets ».
+   Ouvrir l'écran d'Alice → « En cours » → Accepter.
+4. **Alice (client)** : son ticket « Écran » affiche maintenant *Karim Benali – Agent SAV, service
+   « Produits défectueux »* et le statut « Accepté ».
+5. *(Bonus)* **Julie** essaie d'ouvrir un ticket de Karim : impossible, il n'apparaît pas dans sa liste.
+
+
+## 8. Questions probables
 
 - **« Pourquoi une seule fenêtre pour l'admin et l'agent ? »**
   Les deux affichent une liste de tickets ; seules les données et les boutons changent selon le rôle.

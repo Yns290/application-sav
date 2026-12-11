@@ -11,7 +11,7 @@
     <!-- Nom du programme produit : SAV.exe -->
     <AssemblyName>SAV</AssemblyName>
     <RootNamespace>SAV.WinForms</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Application SAV</Product>
     <Description>Gestion du Service Après-Vente</Description>
   </PropertyGroup>

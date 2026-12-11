@@ -20,7 +20,7 @@ namespace SAV.Metier.Donnees
             "       p.nom AS nom_produit, p.reference AS reference_produit, " +
             "       c.numero AS numero_commande, l.quantite AS quantite_achetee, " +
             "       u.id AS id_client, u.prenom || ' ' || u.nom AS nom_client, " +
-            "       a.prenom || ' ' || a.nom AS nom_agent " +
+            "       a.prenom || ' ' || a.nom AS nom_agent, a.specialite AS specialite_agent " +
             "FROM ticket_sav t " +
             "JOIN ligne_commande l ON l.id = t.id_ligne_commande " +
             "JOIN produit p        ON p.id = l.id_produit " +
@@ -168,6 +168,7 @@ namespace SAV.Metier.Donnees
             ticket.IdClient = Convert.ToInt32(lecteur["id_client"]);
             ticket.NomClient = lecteur["nom_client"].ToString();
             ticket.NomAgent = lecteur["nom_agent"] as string;   // null si pas d'agent
+            ticket.SpecialiteAgent = lecteur["specialite_agent"] as string;
             return ticket;
         }
     }

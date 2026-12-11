@@ -17,8 +17,10 @@ namespace SAV.Metier.Donnees
         /// Version de la structure de la base. À augmenter à chaque fois que schema.sql change.
         ///   1 = V1   (client / employé SAV)
         ///   2 = V1.1 (client / administrateur / agent SAV + assignation des tickets)
+        ///   3 = V1.2 (même structure, mais données de démonstration enrichies :
+        ///             on recrée la base pour que les nouvelles données apparaissent)
         /// </summary>
-        public const int VersionSchema = 2;
+        public const int VersionSchema = 3;
 
         private readonly string chaineConnexion;
 

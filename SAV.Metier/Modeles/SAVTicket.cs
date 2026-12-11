@@ -38,6 +38,9 @@ namespace SAV.Metier.Modeles
         /// <summary>Prénom et nom de l'agent assigné, ou null si le ticket n'est pas assigné.</summary>
         public string NomAgent { get; set; }
 
+        /// <summary>Spécialité de l'agent assigné (ex. "Livraison et colis"), ou null.</summary>
+        public string SpecialiteAgent { get; set; }
+
         public bool EstAssigne
         {
             get { return IdAgent != null; }

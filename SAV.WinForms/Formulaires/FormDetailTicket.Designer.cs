@@ -246,7 +246,7 @@ namespace SAV.WinForms.Formulaires
             lblEtiquetteAgent.ForeColor = Color.DimGray;
             lblEtiquetteAgent.Location = new Point(15, 222);
             lblEtiquetteAgent.Name = "lblEtiquetteAgent";
-            lblEtiquetteAgent.Text = "Agent assigné";
+            lblEtiquetteAgent.Text = "Pris en charge par";
             //
             // lblAgent
             //

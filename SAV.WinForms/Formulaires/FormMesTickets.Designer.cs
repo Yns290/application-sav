@@ -28,6 +28,7 @@ namespace SAV.WinForms.Formulaires
             colProduit = new DataGridViewTextBoxColumn();
             colQuantite = new DataGridViewTextBoxColumn();
             colSolution = new DataGridViewTextBoxColumn();
+            colAgent = new DataGridViewTextBoxColumn();
             colStatut = new DataGridViewTextBoxColumn();
             btnDetail = new Button();
             btnRetour = new Button();
@@ -57,14 +58,14 @@ namespace SAV.WinForms.Formulaires
             grilleTickets.AllowUserToResizeRows = false;
             grilleTickets.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             grilleTickets.BackgroundColor = Color.White;
-            grilleTickets.Columns.AddRange(new DataGridViewColumn[] { colId, colDate, colCommande, colProduit, colQuantite, colSolution, colStatut });
+            grilleTickets.Columns.AddRange(new DataGridViewColumn[] { colId, colDate, colCommande, colProduit, colQuantite, colSolution, colAgent, colStatut });
             grilleTickets.Location = new Point(20, 85);
             grilleTickets.MultiSelect = false;
             grilleTickets.Name = "grilleTickets";
             grilleTickets.ReadOnly = true;
             grilleTickets.RowHeadersVisible = false;
             grilleTickets.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            grilleTickets.Size = new Size(820, 300);
+            grilleTickets.Size = new Size(1000, 300);
             grilleTickets.TabIndex = 0;
             grilleTickets.CellDoubleClick += grilleTickets_CellDoubleClick;
             //
@@ -104,6 +105,12 @@ namespace SAV.WinForms.Formulaires
             colSolution.HeaderText = "Solution souhaitée";
             colSolution.Name = "colSolution";
             //
+            // colAgent
+            //
+            colAgent.FillWeight = 150F;
+            colAgent.HeaderText = "Pris en charge par";
+            colAgent.Name = "colAgent";
+            //
             // colStatut
             //
             colStatut.FillWeight = 70F;
@@ -122,7 +129,7 @@ namespace SAV.WinForms.Formulaires
             //
             // btnRetour
             //
-            btnRetour.Location = new Point(690, 400);
+            btnRetour.Location = new Point(870, 400);
             btnRetour.Name = "btnRetour";
             btnRetour.Size = new Size(150, 40);
             btnRetour.TabIndex = 2;
@@ -135,7 +142,7 @@ namespace SAV.WinForms.Formulaires
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = btnRetour;
-            ClientSize = new Size(860, 460);
+            ClientSize = new Size(1040, 460);
             Controls.Add(lblTitre);
             Controls.Add(lblInfo);
             Controls.Add(grilleTickets);
@@ -164,6 +171,7 @@ namespace SAV.WinForms.Formulaires
         private DataGridViewTextBoxColumn colProduit;
         private DataGridViewTextBoxColumn colQuantite;
         private DataGridViewTextBoxColumn colSolution;
+        private DataGridViewTextBoxColumn colAgent;
         private DataGridViewTextBoxColumn colStatut;
         private Button btnDetail;
         private Button btnRetour;

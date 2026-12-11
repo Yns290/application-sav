@@ -1,4 +1,4 @@
-# Application SAV – Version 1.1
+# Application SAV – Version 1.2
 
 Application de bureau Windows de gestion d'un Service Après-Vente (projet BTS SIO SLAM).
 Écrite en **C# (.NET 10)** avec **WinForms** pour les fenêtres et **SQLite** pour la base de données.
@@ -8,15 +8,23 @@ Application de bureau Windows de gestion d'un Service Après-Vente (projet BTS S
 ## 1. Comptes de démonstration
 
 Au premier lancement, la base est créée avec des données de démonstration
-(5 utilisateurs, 6 produits, 3 commandes, 2 tickets).
+(4 clients, 1 administratrice, 4 agents, 12 produits, 6 commandes, 10 tickets
+dans tous les statuts, dont 3 qui attendent d'être assignés).
 
 | Rôle | E-mail | Mot de passe |
 |---|---|---|
 | Client | `alice.martin@demo.fr` | `Client123!` |
 | Client | `bruno.petit@demo.fr` | `Client123!` |
+| Client | `chloe.dubois@demo.fr` | `Client123!` |
+| Client | `lucas.bernard@demo.fr` | `Client123!` |
 | Administratrice SAV (assigne les tickets) | `sarah.lefevre@demo.fr` | `Sav123!` |
 | Agent SAV – produits défectueux | `karim.benali@demo.fr` | `Sav123!` |
 | Agent SAV – livraison et colis | `julie.moreau@demo.fr` | `Sav123!` |
+| Agent SAV – erreurs de préparation (mauvais article, article manquant) | `thomas.garnier@demo.fr` | `Sav123!` |
+| Agent SAV – autres demandes | `ines.lambert@demo.fr` | `Sav123!` |
+
+Chaque motif de ticket a son agent : Défectueux → Karim, Endommagé → Julie,
+Mauvais article / Article manquant → Thomas, Autre → Inès.
 
 ---
 
@@ -25,7 +33,8 @@ Au premier lancement, la base est créée avec des données de démonstration
 **3 rôles** : le **client** crée et suit ses tickets ; l'**administrateur SAV** voit tous les tickets
 et les **assigne** à un agent selon le problème ; l'**agent SAV** traite **uniquement les tickets qui
 lui sont assignés** (il est le seul à pouvoir changer leur statut).
-Détail des changements de la V1.1 : [Documentation/Modifications_V1.1_agents.md](Documentation/Modifications_V1.1_agents.md).
+Le client voit **qui traite son ticket** (nom de l'agent et son service).
+Détail des changements : [Documentation/Modifications_V1.1_agents.md](Documentation/Modifications_V1.1_agents.md).
 
 | Réf. | Fonctionnalité | Qui | Fenêtre |
 |---|---|---|---|
@@ -80,7 +89,7 @@ SAV.sln                     ← la "solution" : regroupe les 3 projets
 │   ├── Formulaires/        ← 7 fenêtres (.cs = code, .Designer.cs = dessin)
 │   └── Outils/             ← session de l'utilisateur connecté, aides d'affichage
 │
-├── SAV.Tests/              ← 55 tests automatiques des règles de gestion
+├── SAV.Tests/              ← 57 tests automatiques des règles de gestion
 │
 └── Installeur/             ← fabrication du programme d'installation
     ├── SAV.iss             ← script Inno Setup

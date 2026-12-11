@@ -19,6 +19,29 @@ namespace SAV.WinForms.Outils
             }
         }
 
+        /// <summary>Texte affiché quand aucun agent n'a encore été choisi.</summary>
+        public const string TexteNonAssigne = "En attente d'attribution";
+
+        /// <summary>Version courte, pour une colonne de tableau : "Julie Moreau (Livraison et colis)".</summary>
+        public static string AgentCourt(SAVTicket ticket)
+        {
+            if (!ticket.EstAssigne)
+            {
+                return TexteNonAssigne;
+            }
+            return ticket.NomAgent + " (" + ticket.SpecialiteAgent + ")";
+        }
+
+        /// <summary>Version complète, pour le détail : "Julie Moreau – Agent SAV, service Livraison et colis".</summary>
+        public static string AgentComplet(SAVTicket ticket)
+        {
+            if (!ticket.EstAssigne)
+            {
+                return TexteNonAssigne + " à un agent";
+            }
+            return ticket.NomAgent + "  –  Agent SAV, service « " + ticket.SpecialiteAgent + " »";
+        }
+
         public static string Prix(decimal montant)
         {
             return montant.ToString("0.00") + " €";

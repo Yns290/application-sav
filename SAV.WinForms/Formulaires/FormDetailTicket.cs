@@ -75,16 +75,9 @@ namespace SAV.WinForms.Formulaires
             lblDateModification.Text = Affichage.DateHeure(ticket.DateModification);
             txtDescription.Text = ticket.Description;
 
-            if (ticket.EstAssigne)
-            {
-                lblAgent.Text = ticket.NomAgent;
-                lblAgent.ForeColor = SystemColors.ControlText;
-            }
-            else
-            {
-                lblAgent.Text = "Pas encore assigné";
-                lblAgent.ForeColor = Color.Firebrick;
-            }
+            // Agent : nom + service (spécialité), pour que le client sache qui traite sa demande.
+            lblAgent.Text = Affichage.AgentComplet(ticket);
+            lblAgent.ForeColor = ticket.EstAssigne ? SystemColors.ControlText : Color.Firebrick;
 
             if (estAdministrateur)
             {

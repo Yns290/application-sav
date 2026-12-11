@@ -28,8 +28,12 @@ namespace SAV.WinForms.Formulaires
             {
                 int index = grilleTickets.Rows.Add(ticket.Id, Affichage.Date(ticket.DateCreation), ticket.NumeroCommande,
                     ticket.NomProduit, ticket.Quantite, Libelles.Solution(ticket.ResolutionSouhaitee),
-                    Libelles.Statut(ticket.Statut));
+                    Affichage.AgentCourt(ticket), Libelles.Statut(ticket.Statut));
                 grilleTickets.Rows[index].Cells[colStatut.Index].Style.ForeColor = Affichage.CouleurStatut(ticket.Statut);
+                if (!ticket.EstAssigne)
+                {
+                    grilleTickets.Rows[index].Cells[colAgent.Index].Style.ForeColor = Color.DimGray;
+                }
             }
 
             if (tickets.Count == 0)

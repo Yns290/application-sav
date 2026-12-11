@@ -1,3 +1,4 @@
+using SAV.Metier.Donnees;
 using SAV.Metier.Modeles;
 using SAV.Metier.Services;
 
@@ -38,7 +39,7 @@ namespace SAV.Tests
         {
             List<User> agents = Tickets.ListerAgents(Sarah);
 
-            Assert.Equal(2, agents.Count);
+            Assert.Equal(DonneesDemo.NombreAgents, agents.Count);   // Karim, Julie, Thomas, Inès
             Assert.All(agents, a => Assert.Equal(Role.AgentSav, a.Role));
         }
 
@@ -121,6 +122,29 @@ namespace SAV.Tests
 
             Assert.NotEmpty(ticketsKarim);
             Assert.All(ticketsKarim, t => Assert.Equal(Karim.Id, t.IdAgent));
+        }
+
+        [Fact]
+        public void Le_client_voit_le_nom_et_le_service_de_l_agent()
+        {
+            int id = CreerTicketAssigne(Alice, Julie);
+
+            SAVTicket ticket = Tickets.ConsulterTicket(Alice, id);
+
+            Assert.Equal("Julie Moreau", ticket.NomAgent);
+            Assert.Equal("Livraison et colis", ticket.SpecialiteAgent);
+        }
+
+        [Fact]
+        public void Un_ticket_non_assigne_n_a_ni_agent_ni_service()
+        {
+            int id = CreerTicketValide(Alice);
+
+            SAVTicket ticket = Tickets.ConsulterTicket(Alice, id);
+
+            Assert.False(ticket.EstAssigne);
+            Assert.Null(ticket.NomAgent);
+            Assert.Null(ticket.SpecialiteAgent);
         }
 
         [Fact]

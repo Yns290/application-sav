@@ -34,7 +34,7 @@ namespace SAV.Tests
 
             // La base a été recréée : le ticket ajouté a disparu, les agents de démo existent.
             Assert.Throws<SAV.Metier.Services.RegleMetierException>(() => Tickets.ConsulterTicket(Alice, ticketAvant));
-            Assert.Equal(2, Tickets.ListerAgents(Sarah).Count);
+            Assert.Equal(DonneesDemo.NombreAgents, Tickets.ListerAgents(Sarah).Count);
         }
     }
 }

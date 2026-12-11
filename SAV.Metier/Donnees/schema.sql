@@ -5,7 +5,8 @@
 --  Ce script est exécuté automatiquement au démarrage de l'application.
 --  "IF NOT EXISTS" : si les tables existent déjà, rien n'est modifié.
 --
---  Version du schéma : 2 (V1.1 - ajout des agents SAV et de l'assignation).
+--  Version du schéma : 3 (V1.1 - ajout des agents SAV et de l'assignation ;
+--                         V1.2 - données de démonstration enrichies).
 --  Si la base sur le disque est d'une version plus ancienne, l'application
 --  la supprime et la recrée (voir BaseDeDonnees.cs).
 --
